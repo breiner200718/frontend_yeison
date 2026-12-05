@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Gestión de Personal",
+    "slug": "gestion-personal-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "miapp",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#0F172A"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sena.gestionpersonal"
+    },
+    "android": {
+      "package": "com.sena.gestionpersonal"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
