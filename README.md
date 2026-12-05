@@ -1,6 +1,9 @@
 # PersonalHub — App Móvil en React Native (Expo)
 
-Aplicación móvil desarrollada en **React Native + Expo** para consumir los tres microservicios desplegados (`srv-autenticacion`, `srv-gestion` y `srv-reportes`).
+Aplicación móvil desarrollada en **React Native + Expo** para consumir los tres microservicios desplegados en Vercel:
+- **Autenticación (`srv-autenticacion`):** https://srv-autenticacion.vercel.app
+- **Gestión de personal (`srv-gestion`):** https://srv-gestion.vercel.app
+- **Reportes en PDF (`srv-reportes`):** https://srv-reportes.vercel.app
 
 ## Funcionalidades
 - **Autenticación completa:** registro con validación de contraseña en vivo, verificación por código de 6 dígitos (EmailJS), reenvío de código, inicio de sesión con correo, e inicio de sesión con **Google** y **Facebook (OAuth 2.0)** usando `expo-web-browser` y el enlace profundo `miapp://auth`.
