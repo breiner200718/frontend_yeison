@@ -285,24 +285,13 @@ function LoginScreen({ onIrRegistro, onIrVerificar, onAbrirUrls }) {
             <View style={styles.dividerLine} />
           </View>
 
-          <View style={styles.oauthGrid}>
-            <PrimaryButton
-              title="Google"
-              variant="google"
-              icon="logo-google"
-              loading={cargandoOAuth === 'google'}
-              onPress={() => handleOAuth('google')}
-              style={{ flex: 1 }}
-            />
-            <PrimaryButton
-              title="Facebook"
-              variant="facebook"
-              icon="logo-facebook"
-              loading={cargandoOAuth === 'facebook'}
-              onPress={() => handleOAuth('facebook')}
-              style={{ flex: 1 }}
-            />
-          </View>
+          <PrimaryButton
+            title="Continuar con Google"
+            variant="google"
+            icon="logo-google"
+            loading={cargandoOAuth === 'google'}
+            onPress={() => handleOAuth('google')}
+          />
 
           <View style={styles.linksRow}>
             <Pressable onPress={() => onIrVerificar(correo.trim().toLowerCase())}>
@@ -328,7 +317,7 @@ function LoginScreen({ onIrRegistro, onIrVerificar, onAbrirUrls }) {
         onClose={() => setModalCodigoOAuth(false)}
       >
         <Text style={styles.helperParagraph}>
-          Si probaste Google o Facebook desde /api/auth/oauth/resultado, pega aquí el código recibido para obtener tu JWT.
+          Si iniciaste sesión con Google desde /api/auth/oauth/resultado, pega aquí el código recibido para obtener tu JWT.
         </Text>
         <InputField
           label="Código OAuth"

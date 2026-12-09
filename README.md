@@ -6,7 +6,7 @@ Aplicación móvil desarrollada en **React Native + Expo** para consumir los tre
 - **Reportes en PDF (`srv-reportes`):** https://srv-reportes.vercel.app
 
 ## Funcionalidades
-- **Autenticación completa:** registro con validación de contraseña en vivo, verificación por código de 6 dígitos (EmailJS), reenvío de código, inicio de sesión con correo, e inicio de sesión con **Google** y **Facebook (OAuth 2.0)** usando `expo-web-browser` y el enlace profundo `miapp://auth`.
+- **Autenticación completa:** registro con validación de contraseña en vivo, verificación por código de 6 dígitos (EmailJS), reenvío de código, inicio de sesión con correo e inicio de sesión directo con **Google (OAuth 2.0)**.
 - **Gestión de personal:** listado con buscador, creación, edición, borrado lógico y vista de detalle con CRUD de **teléfonos** y **perfiles sociales**.
 - **Redes sociales:** catálogo completo (crear, editar y eliminar con control de conflictos `409`).
 - **Reportes en PDF:** descarga directa desde `srv-reportes` enviando el JWT en `Authorization: Bearer <token>` y compartición/apertura nativa del archivo PDF.
