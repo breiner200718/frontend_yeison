@@ -30,6 +30,20 @@ import { COLORS, RADIUS, SHADOW } from '../theme/tokens';
 
 const TIPOS_TELEFONO = ['Celular', 'Fijo', 'Trabajo', 'Otro'];
 
+function construirUrlSugeridaRed(red) {
+  if (!red) return '';
+  const base = typeof red.urlBase === 'string' ? red.urlBase.trim() : '';
+  if (base) {
+    return base.endsWith('/') ? base : `${base}/`;
+  }
+  const slug = String(red.nombre || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+  return slug ? `https://www.${slug}.com/` : 'https://';
+}
+
 function obtenerIniciales(persona) {
   const a = persona.primerNombre?.[0] || '';
   const b = persona.primerApellido?.[0] || '';
@@ -60,6 +74,7 @@ export function PersonasScreen() {
 
   // Vista de detalle de una persona seleccionada
   const [personaSeleccionadaId, setPersonaSeleccionadaId] = useState(null);
+  const [detalleRefreshKey, setDetalleRefreshKey] = useState(0);
 
   // Modal crear/editar persona
   const [modalPersona, setModalPersona] = useState(false);
@@ -148,12 +163,12 @@ export function PersonasScreen() {
     setGuardandoPersona(true);
     try {
       const payload = {
-        primerNombre: formPersona.primerNombre,
-        segundoNombre: formPersona.segundoNombre || null,
-        primerApellido: formPersona.primerApellido,
-        segundoApellido: formPersona.segundoApellido || null,
-        fechaNacimiento: formPersona.fechaNacimiento,
-        ciudad: formPersona.ciudad
+        primerNombre: formPersona.primerNombre.trim(),
+        segundoNombre: formPersona.segundoNombre.trim() || null,
+        primerApellido: formPersona.primerApellido.trim(),
+        segundoApellido: formPersona.segundoApellido.trim() || null,
+        fechaNacimiento: formPersona.fechaNacimiento.trim(),
+        ciudad: formPersona.ciudad.trim()
       };
 
       if (personaEditando) {
@@ -172,6 +187,9 @@ export function PersonasScreen() {
 
       setModalPersona(false);
       await cargarDatos();
+      if (personaSeleccionadaId !== null) {
+        setDetalleRefreshKey((k) => k + 1);
+      }
     } catch (err) {
       setErrorFormPersona({ message: err.message, detalles: err.detalles });
     } finally {
@@ -179,22 +197,21 @@ export function PersonasScreen() {
     }
   };
 
-  if (personaSeleccionadaId !== null) {
-    return (
-      <PersonaDetalleView
-        usuarioId={personaSeleccionadaId}
-        redesDisponibles={redes}
-        onVolver={() => {
-          setPersonaSeleccionadaId(null);
-          cargarDatos();
-        }}
-        onEditarPersona={abrirModalEditar}
-      />
-    );
-  }
-
   return (
     <View style={styles.container}>
+      {personaSeleccionadaId !== null ? (
+        <PersonaDetalleView
+          usuarioId={personaSeleccionadaId}
+          refreshKey={detalleRefreshKey}
+          redesDisponibles={redes}
+          onVolver={() => {
+            setPersonaSeleccionadaId(null);
+            cargarDatos();
+          }}
+          onEditarPersona={abrirModalEditar}
+        />
+      ) : (
+        <>
       <View style={styles.topSection}>
         <View style={styles.statsBar}>
           <View>
@@ -291,6 +308,8 @@ export function PersonasScreen() {
       <Pressable onPress={abrirModalCrear} style={styles.fab}>
         <Ionicons name="add" size={28} color={COLORS.white} />
       </Pressable>
+        </>
+      )}
 
       <SheetModal
         visible={modalPersona}
@@ -355,7 +374,7 @@ export function PersonasScreen() {
   );
 }
 
-function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPersona }) {
+function PersonaDetalleView({ usuarioId, refreshKey = 0, redesDisponibles, onVolver, onEditarPersona }) {
   const { token, urls } = useAuth();
   const [persona, setPersona] = useState(null);
   const [cargando, setCargando] = useState(true);
@@ -366,6 +385,7 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
   const [telEditando, setTelEditando] = useState(null);
   const [formTel, setFormTel] = useState({ numero: '', tipo: 'Celular', activo: true });
   const [guardandoTel, setGuardandoTel] = useState(false);
+  const [errorTel, setErrorTel] = useState(null);
 
   // Modal Perfil Social
   const [modalPerfil, setModalPerfil] = useState(false);
@@ -375,6 +395,7 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
     urlPerfil: ''
   });
   const [guardandoPerfil, setGuardandoPerfil] = useState(false);
+  const [errorPerfil, setErrorPerfil] = useState(null);
 
   const cargarDetalle = useCallback(async () => {
     setCargando(true);
@@ -391,7 +412,7 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
 
   useEffect(() => {
     cargarDetalle();
-  }, [cargarDetalle]);
+  }, [cargarDetalle, refreshKey]);
 
   const eliminarPersona = () => {
     confirmarAccion(
@@ -414,20 +435,22 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
   const abrirNuevoTelefono = () => {
     setTelEditando(null);
     setFormTel({ numero: '', tipo: 'Celular', activo: true });
+    setErrorTel(null);
     setModalTel(true);
   };
 
   const abrirEditarTelefono = (tel) => {
     setTelEditando(tel);
     setFormTel({ numero: tel.numero, tipo: tel.tipo, activo: Boolean(tel.activo) });
+    setErrorTel(null);
     setModalTel(true);
   };
 
   const guardarTelefono = async () => {
     setGuardandoTel(true);
-    setAlerta(null);
+    setErrorTel(null);
     try {
-      const body = { usuarioId, ...formTel };
+      const body = { usuarioId, ...formTel, numero: formTel.numero.trim() };
       if (telEditando) {
         await apiRequest(urls.gestionUrl, `/api/telefonos/${telEditando.id}`, {
           method: 'PUT',
@@ -444,7 +467,7 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
       setModalTel(false);
       await cargarDetalle();
     } catch (err) {
-      setAlerta({ type: 'error', message: err.message, detalles: err.detalles });
+      setErrorTel({ message: err.message, detalles: err.detalles });
     } finally {
       setGuardandoTel(false);
     }
@@ -464,25 +487,43 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
     });
   };
 
+  const idsRedesVinculadas = useMemo(
+    () => new Set((persona?.perfilesSociales || []).map((p) => p.redSocialId)),
+    [persona]
+  );
+
+  const seleccionarRedPerfil = (red) => {
+    setErrorPerfil(null);
+    setFormPerfil({
+      redSocialId: red.id,
+      urlPerfil: construirUrlSugeridaRed(red)
+    });
+  };
+
   const abrirNuevoPerfil = () => {
     setPerfilEditando(null);
+    setErrorPerfil(null);
+    const redDisponible =
+      redesDisponibles.find((r) => !idsRedesVinculadas.has(r.id)) || redesDisponibles[0] || null;
     setFormPerfil({
-      redSocialId: redesDisponibles[0]?.id || null,
-      urlPerfil: ''
+      redSocialId: redDisponible?.id || null,
+      urlPerfil: construirUrlSugeridaRed(redDisponible)
     });
     setModalPerfil(true);
   };
 
   const abrirEditarPerfil = (perfil) => {
     setPerfilEditando(perfil);
+    setErrorPerfil(null);
     setFormPerfil({ redSocialId: perfil.redSocialId, urlPerfil: perfil.urlPerfil });
     setModalPerfil(true);
   };
 
   const guardarPerfil = async () => {
     setGuardandoPerfil(true);
-    setAlerta(null);
+    setErrorPerfil(null);
     try {
+      const urlLimpia = formPerfil.urlPerfil.trim();
       if (perfilEditando) {
         await apiRequest(
           urls.gestionUrl,
@@ -490,7 +531,7 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
           {
             method: 'PUT',
             token,
-            body: { urlPerfil: formPerfil.urlPerfil }
+            body: { urlPerfil: urlLimpia }
           }
         );
       } else {
@@ -500,14 +541,14 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
           body: {
             usuarioId,
             redSocialId: formPerfil.redSocialId,
-            urlPerfil: formPerfil.urlPerfil
+            urlPerfil: urlLimpia
           }
         });
       }
       setModalPerfil(false);
       await cargarDetalle();
     } catch (err) {
-      setAlerta({ type: 'error', message: err.message, detalles: err.detalles });
+      setErrorPerfil({ message: err.message, detalles: err.detalles });
     } finally {
       setGuardandoPerfil(false);
     }
@@ -663,6 +704,15 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
         title={telEditando ? 'Editar teléfono' : 'Agregar teléfono'}
         onClose={() => setModalTel(false)}
       >
+        {errorTel ? (
+          <AlertBanner
+            type="error"
+            message={errorTel.message}
+            detalles={errorTel.detalles}
+            onClose={() => setErrorTel(null)}
+          />
+        ) : null}
+
         <InputField
           label="Número (7 a 15 dígitos, admite + inicial)"
           value={formTel.numero}
@@ -709,6 +759,15 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
         title={perfilEditando ? 'Editar perfil social' : 'Agregar perfil social'}
         onClose={() => setModalPerfil(false)}
       >
+        {errorPerfil ? (
+          <AlertBanner
+            type="error"
+            message={errorPerfil.message}
+            detalles={errorPerfil.detalles}
+            onClose={() => setErrorPerfil(null)}
+          />
+        ) : null}
+
         {!perfilEditando ? (
           <>
             <Text style={styles.chipLabel}>Red social</Text>
@@ -720,14 +779,16 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
               <View style={styles.chipRow}>
                 {redesDisponibles.map((red) => {
                   const selected = formPerfil.redSocialId === red.id;
+                  const yaVinculada = idsRedesVinculadas.has(red.id);
                   return (
                     <Pressable
                       key={red.id}
-                      onPress={() => setFormPerfil((s) => ({ ...s, redSocialId: red.id }))}
+                      onPress={() => seleccionarRedPerfil(red)}
                       style={[styles.chip, selected && styles.chipSelected]}
                     >
                       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
                         {red.nombre}
+                        {yaVinculada ? ' ✓' : ''}
                       </Text>
                     </Pressable>
                   );
@@ -745,6 +806,11 @@ function PersonaDetalleView({ usuarioId, redesDisponibles, onVolver, onEditarPer
           onChangeText={(v) => setFormPerfil((s) => ({ ...s, urlPerfil: v }))}
           placeholder="https://www.linkedin.com/in/usuario"
           autoCapitalize="none"
+          helperText={
+            !perfilEditando
+              ? 'Se autocompleta con la URL de la red seleccionada (puedes añadir tu usuario al final).'
+              : undefined
+          }
           icon="link-outline"
         />
 

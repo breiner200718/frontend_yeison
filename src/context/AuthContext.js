@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
@@ -17,6 +18,16 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(null);
   const [usuario, setUsuario] = useState(null);
   const [urls, setUrls] = useState(DEFAULT_URLS);
+  const [oauthError, setOauthError] = useState(null);
+
+  const guardarSesion = useCallback(async (nuevoToken, nuevoUsuario) => {
+    setToken(nuevoToken);
+    setUsuario(nuevoUsuario);
+    await Promise.all([
+      AsyncStorage.setItem(STORAGE_TOKEN_KEY, nuevoToken),
+      AsyncStorage.setItem(STORAGE_USER_KEY, JSON.stringify(nuevoUsuario))
+    ]);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -27,6 +38,32 @@ export function AuthProvider({ children }) {
           AsyncStorage.getItem(STORAGE_USER_KEY)
         ]);
         setUrls(urlsGuardadas);
+
+        if (Platform.OS === 'web' && typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          const codigoWeb = params.get('codigo');
+          const errorWeb = params.get('error');
+
+          if (codigoWeb || errorWeb) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+
+          if (errorWeb) {
+            setOauthError({ message: errorWeb, detalles: [] });
+          } else if (codigoWeb) {
+            try {
+              const data = await apiRequest(urlsGuardadas.authUrl, '/api/auth/oauth/token', {
+                method: 'POST',
+                body: { codigo: codigoWeb }
+              });
+              await guardarSesion(data.token, data.usuario);
+              return;
+            } catch (err) {
+              setOauthError({ message: err.message, detalles: err.detalles || [] });
+            }
+          }
+        }
+
         if (tokenGuardado) {
           setToken(tokenGuardado);
           if (usuarioGuardado) {
@@ -37,16 +74,7 @@ export function AuthProvider({ children }) {
         setCargandoInicial(false);
       }
     })();
-  }, []);
-
-  const guardarSesion = useCallback(async (nuevoToken, nuevoUsuario) => {
-    setToken(nuevoToken);
-    setUsuario(nuevoUsuario);
-    await Promise.all([
-      AsyncStorage.setItem(STORAGE_TOKEN_KEY, nuevoToken),
-      AsyncStorage.setItem(STORAGE_USER_KEY, JSON.stringify(nuevoUsuario))
-    ]);
-  }, []);
+  }, [guardarSesion]);
 
   const cerrarSesion = useCallback(async () => {
     setToken(null);
@@ -119,12 +147,36 @@ export function AuthProvider({ children }) {
 
   const iniciarOAuth = useCallback(
     async (proveedor) => {
+      setOauthError(null);
+
+      try {
+        const estadoProveedores = await apiRequest(urls.authUrl, '/api/auth/proveedores');
+        if (estadoProveedores && estadoProveedores[proveedor] === false) {
+          throw new ApiError(
+            `El inicio de sesión con ${proveedor === 'google' ? 'Google' : 'Facebook'} no está configurado en el servidor.`,
+            400
+          );
+        }
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 400) {
+          throw err;
+        }
+        // Si /proveedores no responde (version antigua), continuar flujo normal
+      }
+
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        const returnUrl = `${window.location.origin}${window.location.pathname}`;
+        const authStartUrl = `${urls.authUrl}/api/auth/${proveedor}?redirect_to=${encodeURIComponent(returnUrl)}`;
+        window.location.assign(authStartUrl);
+        return null;
+      }
+
       const redirectUrl = Linking.createURL('auth');
-      const authStartUrl = `${urls.authUrl}/api/auth/${proveedor}`;
+      const authStartUrl = `${urls.authUrl}/api/auth/${proveedor}?redirect_to=${encodeURIComponent(redirectUrl)}`;
       const result = await WebBrowser.openAuthSessionAsync(authStartUrl, redirectUrl);
 
       if (result.type === 'cancel' || result.type === 'dismiss') {
-        throw new ApiError('Inicio de sesion cancelado por el usuario.', 400);
+        throw new ApiError('Inicio de sesión cancelado por el usuario.', 400);
       }
 
       if (result.type === 'success' && result.url) {
@@ -136,14 +188,14 @@ export function AuthProvider({ children }) {
         const codigo = parsed.queryParams?.codigo;
         if (!codigo) {
           throw new ApiError(
-            'No se recibio el codigo OAuth en la URL de retorno. Verifica APP_REDIRECT_URL en el backend.',
+            'No se recibió el código OAuth en la URL de retorno.',
             400
           );
         }
         return canjearCodigoOAuth(String(codigo));
       }
 
-      throw new ApiError('No fue posible completar la autenticacion OAuth.', 400);
+      throw new ApiError('No fue posible completar la autenticación OAuth.', 400);
     },
     [urls.authUrl, canjearCodigoOAuth]
   );
@@ -175,6 +227,8 @@ export function AuthProvider({ children }) {
         token,
         usuario,
         urls,
+        oauthError,
+        limpiarOauthError: () => setOauthError(null),
         actualizarUrls,
         iniciarSesionCorreo,
         registrarCuenta,

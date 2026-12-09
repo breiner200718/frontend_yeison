@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -42,6 +42,14 @@ export function ConfigurarUrlsModal({ visible, onClose }) {
   const [gestionUrl, setGestionUrl] = useState(urls.gestionUrl);
   const [reportesUrl, setReportesUrl] = useState(urls.reportesUrl);
   const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      setAuthUrl(urls.authUrl);
+      setGestionUrl(urls.gestionUrl);
+      setReportesUrl(urls.reportesUrl);
+    }
+  }, [visible, urls]);
 
   const guardar = async () => {
     setGuardando(true);
@@ -147,7 +155,7 @@ export function AuthNavigator() {
 }
 
 function LoginScreen({ onIrRegistro, onIrVerificar, onAbrirUrls }) {
-  const { iniciarSesionCorreo, iniciarOAuth, canjearCodigoOAuth } = useAuth();
+  const { iniciarSesionCorreo, iniciarOAuth, canjearCodigoOAuth, oauthError, limpiarOauthError } = useAuth();
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
@@ -157,6 +165,13 @@ function LoginScreen({ onIrRegistro, onIrVerificar, onAbrirUrls }) {
   const [necesitaVerificar, setNecesitaVerificar] = useState(false);
   const [modalCodigoOAuth, setModalCodigoOAuth] = useState(false);
   const [codigoOAuthManual, setCodigoOAuthManual] = useState('');
+
+  useEffect(() => {
+    if (oauthError) {
+      setError(oauthError);
+      limpiarOauthError();
+    }
+  }, [oauthError, limpiarOauthError]);
 
   const handleLogin = async () => {
     setError(null);
