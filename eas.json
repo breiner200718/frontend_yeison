@@ -1,0 +1,28 @@
+{
+  "cli": {
+    "version": ">= 13.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "preview": {
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_AUTH_URL": "https://srv-autenticacion.vercel.app",
+        "EXPO_PUBLIC_GESTION_URL": "https://srv-gestion.vercel.app",
+        "EXPO_PUBLIC_REPORTES_URL": "https://srv-reportes.vercel.app"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_AUTH_URL": "https://srv-autenticacion.vercel.app",
+        "EXPO_PUBLIC_GESTION_URL": "https://srv-gestion.vercel.app",
+        "EXPO_PUBLIC_REPORTES_URL": "https://srv-reportes.vercel.app"
+      }
+    }
+  }
+}

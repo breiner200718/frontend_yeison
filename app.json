@@ -14,7 +14,8 @@
       "bundleIdentifier": "com.sena.gestionpersonal"
     },
     "android": {
-      "package": "com.sena.gestionpersonal"
+      "package": "com.sena.gestionpersonal",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro"

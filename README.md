@@ -24,4 +24,13 @@ Aplicación móvil desarrollada en **React Native + Expo** para consumir los tre
    ```
 3. Para abrir en el teléfono con **Expo Go**, escanee el QR; si los microservicios corren localmente, use las URLs públicas desplegadas o la IP de su PC en lugar de `localhost`.
 4. Para la revisión en clase con OAuth 2.0 en la app móvil:
-   - En `srv-autenticacion` configure `APP_REDIRECT_URL=miapp://auth` (o `exp://.../--/auth` si usa Expo Go en red local).
+   - En `srv-autenticacion` el esquema `miapp://auth` ya está permitido en `redirect_to`.
+
+## Generar APK instalable para Android (EAS Build)
+1. Crea una cuenta gratuita en [https://expo.dev](https://expo.dev) si no tienes una.
+2. Desde `frontend/` inicia sesión en Expo y genera el APK en la nube:
+   ```bash
+   npx eas-cli login
+   npx eas-cli build -p android --profile preview
+   ```
+3. Al finalizar la compilación (~5–10 min), EAS te entregará un enlace directo y un QR para descargar el archivo `.apk` e instalarlo en Android.
